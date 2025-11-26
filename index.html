@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no" />
+  <meta name="HandheldFriendly" content="true">
+  <title>Talevia Game - اللعبة الصحية الذكية</title>
+  <style>
+    /* === إعدادات التطبيق (App Feel) === */
+    * { 
+        box-sizing: border-box; 
+        -webkit-tap-highlight-color: transparent; /* إزالة الوميض الأزرق عند اللمس */
+    }
+    
+    body { 
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+        background: linear-gradient(135deg, #111 60%, #FF9740 100%); 
+        color: #222; 
+        margin:0; 
+        padding:0; 
+        min-height:100vh; 
+        direction:rtl;
+        overflow-x: hidden;
+        /* منع الزوم بالنقر المزدوج ومنع السحب الجانبي */
+        touch-action: pan-y; 
+        overscroll-behavior: none;
+        /* منع تحديد النصوص ليعطي شعور التطبيق */
+        -webkit-user-select: none;
+        user-select: none;
+    }
+
+    /* السماح بتحديد النص فقط داخل حقول الإدخال */
+    input, textarea {
+        -webkit-user-select: text;
+        user-select: text;
+        /* حجم 16px يمنع الزوم التلقائي في الآيفون */
+        font-size: 16px !important; 
+    }
+
+    header {
+        background:linear-gradient(90deg,#FF9740 0%,#1a1a1a 80%);
+        color:#fff;
+        padding:15px 10px; 
+        text-align:center; 
+        border-bottom:4px solid #ff9740;
+        position:relative;
+        /* تثبيت الهيدر في الأعلى (اختياري، يجعله أشبه بالتطبيق) */
+        position: sticky;
+        top: 0;
+        z-index: 100;
+    }
+
+    .logo {
+        max-width:80px;
+        border-radius:18px;
+        margin-bottom:5px;
+        box-shadow:0 4px 22px rgba(255,151,64,0.22);
+        pointer-events: none; /* منع سحب الصورة */
+    }
+
+    h1,h2,h3 { color:#FF9740; margin: 10px 0; }
+
+    main {
+        width: 96%; /* توسيع العرض للموبايل */
+        max-width: 590px;
+        margin: 15px auto;
+        background: #fff;
+        border-radius: 18px;
+        box-shadow: 0 8px 32px rgba(255,151,64,0.10);
+        padding: 20px 10px;
+        min-height: 600px;
+        position: relative;
+    }
+
+    .btn {
+        background:linear-gradient(90deg,#FF9740 30%,#FFA54E 100%);
+        color:#fff;
+        border:none;
+        border-radius:10px;
+        padding:12px 20px;
+        margin:8px 4px;
+        font-weight:bold;
+        font-size:1em;
+        box-shadow:0 2px 12px rgba(255,151,64,.18);
+        cursor:pointer;
+        transition:transform 0.1s;
+        display: inline-block;
+        touch-action: manipulation;
+    }
+    .btn:active { transform: scale(0.96); background: #333; }
+
+    .input-block { margin:13px 0; text-align: center; }
+    
+    input, select, textarea {
+        border:2px solid #ff9740;
+        background:#f0f5ff;
+        border-radius:10px;
+        padding:12px;
+        width:100%;
+        max-width:300px;
+        color:#111;
+        margin:5px 0 12px 0;
+        outline: none;
+    }
+    
+    /* عند التركيز على الحقل */
+    input:focus, select:focus, textarea:focus {
+        border-color: #1567de;
+        background: #fff;
+    }
+
+    .stars-count, .points-count {
+        background:#111;
+        color:#FFD700;
+        padding:8px 12px;
+        border-radius:12px;
+        display:inline-block;
+        font-size:0.95em;
+        margin:10px 5px;
+    }
+
+    .bar-bg {
+        width:90%;
+        margin: 0 auto;
+        height:24px;
+        background:#eee;
+        border-radius:12px;
+        overflow:hidden;
+    }
+    .bar-fill {
+        background:linear-gradient(90deg,#ff9740 10%,#51bbf6 90%);
+        height:100%;
+        min-width:24px;
+        color:#fff;
+        font-weight:bold;
+        line-height:24px;
+        text-align: center;
+        font-size: 0.9em;
+        transition: width 0.5s;
+    }
+
+    .activity-list {
+        margin:15px 0;
+        display:flex;
+        flex-wrap:wrap; 
+        gap:10px;
+        justify-content:center;
+    }
+
+    .activity-card {
+        flex: 1 1 140px; 
+        max-width: 160px;
+        background:#FEF4EC;
+        border:2px solid #FF9740;
+        border-radius:12px;
+        padding:15px 5px;
+        text-align:center;
+        cursor:pointer;
+        transition: transform 0.1s;
+        /* منع الزوم بالنقر المزدوج */
+        touch-action: manipulation; 
+    }
+    .activity-card:active { transform: scale(0.96); background:#FFF8F1; }
+
+    .emoji { font-size:2.2em; display:block; margin-bottom:5px; }
+    
+    .msg { color:#e74c3c; font-weight:bold; margin:10px 0; text-align: center; font-size: 0.95em; line-height: 1.4;}
+    .msg.ok { color:#10ad67; }
+    
+    .back-btn { background:#fff; color:#111; border:1.5px solid #ff9740; }
+    .hidden { display:none !important; }
+
+    /* بوت */
+    .bot-area { margin:10px 0; text-align:center; }
+    .bot {
+        background:#111; width:70px; height:70px; border-radius:50%; margin:0 auto;
+        display:flex; align-items:center; justify-content:center;
+        animation:botFloat 2.5s infinite ease-in-out;
+    }
+    @keyframes botFloat { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-10px);} }
+    .bot-face { font-size:2em; }
+    .bot-text {
+        background:#FFEBCD; padding:8px 15px; border-radius:15px;
+        font-size:1em; margin:10px auto; display:inline-block;
+        max-width: 90%;
+    }
+
+    .cup-row { margin:15px 0; text-align:center; }
+    .cup {
+        width:35px; height:45px; background:#c6e6fb; border:2px solid #51bbf6;
+        display:inline-block; margin:4px; border-radius:8px; cursor:pointer;
+        touch-action: manipulation;
+    }
+    .cup.filled { background:linear-gradient(180deg,#51bbf6 65%,#1567de 100%); }
+
+    /* تحسينات الموبايل */
+    @media (max-width: 480px) {
+        h1 { font-size: 1.4em; }
+        .activity-card { flex: 1 1 45%; max-width: none; }
+        .btn { width: 90%; margin: 5px auto; display: block; }
+        .back-btn { width: auto; display: inline-block; }
+        .cup { width: 30px; height: 40px; margin: 2px; }
+        /* تصغير الصورة قليلاً على الشاشات الصغيرة جداً */
+        #user-pic { width: 90px; height: 90px; }
+    }
+
+    #user-pic { object-fit: cover; transition: transform 0.3s ease; }
+  </style>
+</head>
+<body>
+<header>
+  <img src="1000365989.jpeg" class="logo" alt="Talevia" onerror="this.style.display='none'" />
+  <h1>Talevia Game</h1>
+</header>
+<main>
+  <div id="auth-section">
+    <h2 style="text-align:center;">تسجيل الدخول</h2>
+    <div class="input-block">
+      <label>أنت:</label>
+      <select id="acc-type">
+        <option value="child">طفل 👦</option>
+        <option value="parent">ولي أمر 👨‍👩‍👦</option>
+        <option value="admin">مدير النظام 🔐</option>
+      </select>
+    </div>
+
+    <div id="acc-block-child" class="input-block">
+      <input type="text" id="child-name" placeholder="الاسم (للتسجيل الجديد)" />
+      <input type="email" id="child-email" placeholder="البريد الإلكتروني" />
+      <input type="password" id="child-pass" placeholder="كلمة المرور" />
+    </div>
+
+    <div id="acc-block-parent" class="input-block hidden">
+      <input type="text" id="parent-name" placeholder="اسم ولي الأمر" />
+      <input type="email" id="parent-email" placeholder="بريد ولي الأمر" />
+      <input type="email" id="parent-child-email" placeholder="بريد الطفل المرتبط" />
+      <input type="password" id="parent-pass" placeholder="كلمة المرور" />
+    </div>
+
+    <div id="acc-block-admin" class="input-block hidden">
+      <input type="password" id="admin-pass" placeholder="كود المدير السري" />
+    </div>
+
+    <div style="text-align:center; margin-top:15px;">
+      <button class="btn" id="login-btn">دخول</button>
+      <button class="btn" id="reg-btn">تسجيل جديد</button>
+    </div>
+    <div class="msg" id="auth-msg"></div>
+    <div class="msg ok hidden" id="pending-msg">تم إرسال طلبك! انتظر موافقة المدير.</div>
+  </div>
+
+  <div id="admin-panel" class="admin-panel hidden">
+    <h2 class="ad-title">🔐 لوحة التحكم</h2>
+    <div class="ad-section">
+      <b>الطلبات الجديدة:</b>
+      <div id="req-list" class="list-box"></div>
+    </div>
+    <div class="ad-section">
+      <b>المستخدمين:</b>
+      <div id="user-list" class="list-box"></div>
+    </div>
+    <div style="text-align:center;">
+        <button class="btn back-btn" onclick="adminLogout()">🚪 خروج</button>
+    </div>
+  </div>
+
+  <div id="game-section" class="hidden">
+    <div class="bot-area">
+      <div class="bot"><span class="bot-face" id="bot-face">🤖</span></div>
+      <div class="bot-text" id="bot-msg">أهلاً بك يا بطل! <span class="bot-speaker" onclick="speakBot()">🔊</span></div>
+    </div>
+    
+    <div style="text-align:center;">
+      <span class="stars-count">⭐ النجوم: <span id="stat-stars">0</span></span>
+      <span class="points-count">🏆 النقاط: <span id="stat-points">0</span></span>
+      <div class="bar-bg" style="margin-top:8px;"><div class="bar-fill" id="progress-bar" style="width:0%">0%</div></div>
+    </div>
+
+    <div style="text-align:center;margin:15px 0;">
+      <input type="file" id="pic-upload" accept="image/*" style="display:none;">
+      <button class="btn" onclick="document.getElementById('pic-upload').click();" style="width:auto; margin: 0 auto 10px auto;">📷 صورتك</button>
+      <img id="user-pic" src="" style="width:100px; height:100px; display:none; margin: 10px auto; border-radius:50%; border:3px solid #ff9740; box-shadow:0 4px 10px rgba(0,0,0,0.2);" />
+    </div>
+
+    <h3 style="text-align:center;">نشاطك اليومي</h3>
+    <div class="activity-list">
+      <div class="activity-card" onclick="openAct('food')"><span class="emoji">🥗</span>الطعام</div>
+      <div class="activity-card" onclick="openAct('water')"><span class="emoji">💧</span>الماء</div>
+      <div class="activity-card" onclick="openAct('exercise')"><span class="emoji">🏃</span>الرياضة</div>
+      <div class="activity-card" onclick="openAct('mood')"><span class="emoji">😊</span>المشاعر</div>
+      <div class="activity-card" onclick="openAct('sleep')"><span class="emoji">🌙</span>النوم</div>
+    </div>
+    <div style="text-align:center;"><button class="btn back-btn" onclick="logout()">🚪 خروج</button></div>
+  </div>
+
+  <div id="food-section" class="hidden">
+    <h2>🥗 الطعام الصحي</h2>
+    <div style="text-align:center;"><b>اختر الوجبة:</b></div>
+    <div class="activity-list" style="justify-content: center;"> 
+      <div class="activity-card" onclick="openMeal('breakfast')"><span class="emoji">🌅</span>الفطور</div>
+      <div class="activity-card" onclick="openMeal('lunch')"><span class="emoji">☀️</span>الغداء</div>
+      <div class="activity-card" onclick="openMeal('dinner')"><span class="emoji">🌙</span>العشاء</div>
+    </div>
+    <div id="meal-content" style="display:flex; flex-wrap:wrap; justify-content:center;"></div>
+    <div class="msg" id="food-msg"></div>
+    <div style="text-align:center;"><button class="btn back-btn" onclick="closeAct('food')">↩️ رجوع</button></div>
+  </div>
+
+  <div id="water-section" class="hidden">
+    <h2>💧 شرب الماء</h2>
+    <div class="cup-row" id="cup-row"></div>
+    <div style="text-align:center;margin:10px;">مكتمل: <span id="cup-count">0</span>/8</div>
+    <div class="msg" id="water-msg"></div>
+    <div style="text-align:center;"><button class="btn back-btn" onclick="closeAct('water')">↩️ رجوع</button></div>
+  </div>
+
+  <div id="exercise-section" class="hidden">
+    <h2>🏃 النشاط البدني</h2>
+    <div class="activity-list">
+      <div class="activity-card" onclick="openExercise('running')"><span class="emoji">🏃‍♂️</span>الجري</div>
+      <div class="activity-card" onclick="openExercise('swimming')"><span class="emoji">🏊‍♂️</span>السباحة</div>
+      <div class="activity-card" onclick="openExercise('yoga')"><span class="emoji">🧘</span>يوجا</div>
+      <div class="activity-card" onclick="openExercise('cycling')"><span class="emoji">🚴</span>دراجة</div>
+    </div>
+    <div id="exercise-content" style="text-align:center;"></div>
+    <div class="msg" id="exercise-msg"></div>
+    <div style="text-align:center;"><button class="btn back-btn" onclick="closeAct('exercise')">↩️ رجوع</button></div>
+  </div>
+
+  <div id="mood-section" class="hidden">
+    <h2>😊 المشاعر</h2>
+    <div class="activity-list" style="gap:5px;">
+      <span class="emoji" style="font-size:2.5em; margin:5px; cursor:pointer;" onclick="selectMood('سعيد')">😊</span>
+      <span class="emoji" style="font-size:2.5em; margin:5px; cursor:pointer;" onclick="selectMood('حزين')">😢</span>
+      <span class="emoji" style="font-size:2.5em; margin:5px; cursor:pointer;" onclick="selectMood('غاضب')">😠</span>
+      <span class="emoji" style="font-size:2.5em; margin:5px; cursor:pointer;" onclick="selectMood('متحمس')">🤩</span>
+      <span class="emoji" style="font-size:2.5em; margin:5px; cursor:pointer;" onclick="selectMood('متعب')">😴</span>
+    </div>
+    <div style="text-align:center;">
+        <textarea class="mood-note" id="mood-note" placeholder="كيف كان يومك؟" style="width:90%; border:2px solid #ff9740; border-radius:10px; padding:10px;"></textarea>
+        <br>
+        <button class="btn" onclick="saveMood()">💾 حفظ</button>
+    </div>
+    <div class="msg" id="mood-msg"></div>
+    <div style="text-align:center;"><button class="btn back-btn" onclick="closeAct('mood')">↩️ رجوع</button></div>
+  </div>
+
+  <div id="sleep-section" class="hidden">
+    <h2>🌙 النوم الإيجابي</h2>
+    <div class="input-block">
+      <label>ساعات النوم:</label>
+      <input type="number" min="0" max="12" id="sleep-hours" style="width:80px;text-align:center;" />
+      <button class="btn" onclick="saveSleep()">💾 حفظ</button>
+    </div>
+    <div style="margin:15px 0; background:#FEF4EC;padding:15px;border-radius:10px; text-align:center;">
+      <b>✨ رسالة لك:</b>
+      <div id="affirmation" style="font-size:1.1em;color:#51bbf6;margin:10px 0;"></div>
+      <button class="btn" onclick="newAffirmation()">🔄 رسالة جديدة</button>
+    </div>
+    <div class="msg" id="sleep-msg"></div>
+    <div style="text-align:center;"><button class="btn back-btn" onclick="closeAct('sleep')">↩️ رجوع</button></div>
+  </div>
+</main>
+
+<script>
+// الثوابت
+const progressKey = "talevia-progress";
+const usersKey = "talevia-users";
+const sessionKey = "talevia-session";
+const reqKey = "talevia-requests";
+const avatarKey = "talevia-avatar";
+const adminPass = "talevia@0800";
+
+// البيانات
+const foods = {
+  breakfast: [
+    { name: "بيض مسلوق", emoji: "🥚" }, { name: "شوفان", emoji: "🥣" },
+    { name: "توست", emoji: "🥑" }, { name: "زبادي", emoji: "🍯" }, { name: "فواكه", emoji: "🍎" }
+  ],
+  lunch: [
+    { name: "سلطة", emoji: "🥗" }, { name: "دجاج", emoji: "🍗" },
+    { name: "أرز", emoji: "🍚" }, { name: "سمك", emoji: "🐟" }, { name: "خضار", emoji: "🥦" }
+  ],
+  dinner: [
+    { name: "شوربة", emoji: "🍲" }, { name: "ساندويتش", emoji: "🥪" },
+    { name: "معكرونة", emoji: "🍝" }, { name: "فواكه", emoji: "🥗" }, { name: "حمص", emoji: "🫘" }
+  ]
+};
+const exercisesList = { running: {name:"الجري",emoji:"🏃‍♂️",min:2}, swimming: {name:"السباحة",emoji:"🏊‍♂️",min:3}, yoga: {name:"يوجا",emoji:"🧘",min:1}, cycling: {name:"دراجة",emoji:"🚴",min:5}};
+const affirmations = ["أنت قوي! 💪", "أنت محبوب! ❤️", "أنت ذكي! 🌟", "أنت بصحة جيدة! 🌈", "أنت مبدع! 🎨"];
+
+// المتغيرات العامة
+let users = JSON.parse(localStorage.getItem(usersKey)) || [];
+let reqs = JSON.parse(localStorage.getItem(reqKey)) || [];
+let session = JSON.parse(localStorage.getItem(sessionKey)) || null;
+
+// === إدارة المستخدمين ===
+document.getElementById('acc-type').onchange = function() {
+  let val = this.value;
+  document.getElementById('acc-block-child').classList.toggle('hidden', val !== 'child');
+  document.getElementById('acc-block-parent').classList.toggle('hidden', val !== 'parent');
+  document.getElementById('acc-block-admin').classList.toggle('hidden', val !== 'admin');
+  msg(''); document.getElementById('pending-msg').classList.add('hidden');
+};
+
+document.getElementById('login-btn').onclick = function() {
+  let t = document.getElementById('acc-type').value;
+  if (t === 'child') {
+    let email = document.getElementById('child-email').value.trim();
+    let pass = document.getElementById('child-pass').value;
+    let user = users.find(u => u.type === 'child' && u.email === email);
+    if (user) {
+      if (user.pass !== pass) return msg('كلمة المرور خطأ!');
+      if (!user.accepted) return waitMsg();
+      session = { type: 'child', name: user.name, email: email };
+      saveSession(); showGame();
+    } else msg('حساب غير موجود!');
+  } else if (t === 'admin') {
+    if (document.getElementById('admin-pass').value !== adminPass) return msg('الرمز خطأ!');
+    session = { type: 'admin' }; saveSession(); showAdmin();
+  } else {
+      msg('هذا القسم قيد التطوير');
+  }
+};
+
+document.getElementById('reg-btn').onclick = function() {
+  let t = document.getElementById('acc-type').value;
+  if(t === 'child') {
+    let name = document.getElementById('child-name').value.trim();
+    let email = document.getElementById('child-email').value.trim();
+    let pass = document.getElementById('child-pass').value;
+    if (!name || !email || !pass) return msg('أكمل البيانات!');
+    if (users.some(u=>u.email===email) || reqs.some(r=>r.email===email)) return msg('الإيميل مسجل مسبقاً!');
+    reqs.push({type:'child',name,email,pass,accepted:false});
+    localStorage.setItem(reqKey, JSON.stringify(reqs));
+    waitMsg();
+  } else { msg('التسجيل متاح للأطفال حالياً'); }
+};
+
+function msg(t){ document.getElementById('auth-msg').innerText = t; }
+function waitMsg(){ document.getElementById('pending-msg').classList.remove('hidden'); }
+function saveSession(){localStorage.setItem(sessionKey,JSON.stringify(session));}
+function clearSession(){localStorage.removeItem(sessionKey);session=null;}
+
+// === لوحة المدير ===
+function showAdmin(){ hideAll(); document.getElementById('admin-panel').classList.remove('hidden'); updateAdminLists(); }
+function updateAdminLists(){
+  let RL = document.getElementById('req-list'); RL.innerHTML = "";
+  reqs = JSON.parse(localStorage.getItem(reqKey)) || [];
+  if(!reqs.length) RL.innerHTML="<div class='msg ok'>لا طلبات</div>";
+  reqs.forEach((r,i) => {
+    RL.innerHTML += `<div class='list-item'><span>${r.name}</span><span><button class="btn btn-accept" onclick="acceptReq(${i})">✔</button><button class="btn btn-refuse" onclick="refuseReq(${i})">✖</button></span></div>`;
+  });
+  let UL = document.getElementById('user-list'); UL.innerHTML = "";
+  users = JSON.parse(localStorage.getItem(usersKey)) || [];
+  users.forEach((u,i) => {
+    UL.innerHTML += `<div class='list-item'><span>${u.name}</span><button class="btn btn-del" onclick="delUser(${i})">حذف</button></div>`;
+  });
+}
+window.acceptReq = function(i){ users.push({...reqs[i], accepted:true}); reqs.splice(i,1); saveAdminData(); updateAdminLists(); };
+window.refuseReq = function(i){ reqs.splice(i,1); saveAdminData(); updateAdminLists(); };
+window.delUser = function(i){ users.splice(i,1); saveAdminData(); updateAdminLists(); };
+function saveAdminData(){ localStorage.setItem(usersKey,JSON.stringify(users)); localStorage.setItem(reqKey,JSON.stringify(reqs)); }
+function adminLogout(){ clearSession(); hideAll(); document.getElementById('auth-section').classList.remove('hidden'); }
+
+// === نظام اللعبة والنقاط ===
+function getChildName(){ return session ? session.name : ""; }
+function getTodayDate(){ return new Date().toDateString(); }
+
+function addPoints(pts, strs){
+    let name = getChildName(); if(!name) return;
+    let all = JSON.parse(localStorage.getItem(progressKey)) || {};
+    let day = getTodayDate();
+    if(!all[name]) all[name]={}; if(!all[name][day]) all[name][day]={points:0, stars:0};
+    all[name][day].points += pts; all[name][day].stars += strs;
+    localStorage.setItem(progressKey, JSON.stringify(all));
+    loadStats();
+}
+
+function updateActData(key, val){
+    let name = getChildName(); if(!name) return;
+    let all = JSON.parse(localStorage.getItem(progressKey)) || {};
+    let day = getTodayDate();
+    if(!all[name]) all[name]={}; if(!all[name][day]) all[name][day]={points:0, stars:0};
+    all[name][day][key] = val;
+    localStorage.setItem(progressKey, JSON.stringify(all));
+}
+
+function loadStats(){
+    let name = getChildName();
+    let all = JSON.parse(localStorage.getItem(progressKey)) || {};
+    let day = getTodayDate();
+    let p = (all[name] && all[name][day]) ? all[name][day] : {points:0, stars:0};
+    document.getElementById("stat-points").innerText = p.points;
+    document.getElementById("stat-stars").innerText = p.stars;
+    let pct = Math.min(100, p.points);
+    document.getElementById("progress-bar").style.width = pct+"%";
+    document.getElementById("progress-bar").innerText = pct+"%";
+}
+
+// === واجهة المستخدم ===
+function hideAll(){ document.querySelectorAll('main > div').forEach(x=>x.classList.add('hidden')); }
+function showGame(){ hideAll(); document.getElementById('game-section').classList.remove('hidden'); loadStats(); botText(`أهلاً ${getChildName()}!`,"👋"); picUpdate(); }
+function logout(){ clearSession(); hideAll(); document.getElementById('auth-section').classList.remove('hidden'); }
+
+// === الصوت ===
+function speak(txt){
+    if(!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    let utter = new SpeechSynthesisUtterance(txt);
+    utter.lang = "ar";
+    utter.rate = 0.9; 
+    window.speechSynthesis.speak(utter);
+}
+function botText(t,e){ document.getElementById('bot-msg').innerHTML = t + ` <span class="bot-speaker" onclick="speakBot()">🔊</span>`; if(e) document.getElementById('bot-face').innerText=e; }
+function speakBot(){ let t = document.getElementById('bot-msg').innerText.replace('🔊',''); speak(t); }
+
+// === الأنشطة ===
+function openAct(act){ 
+    hideAll(); document.getElementById(act+'-section').classList.remove('hidden'); 
+    setMsg(act+'-msg','');
+    if(act==='water') loadWater();
+    if(act==='exercise') resetEx();
+    if(act==='sleep') newAffirmation();
+}
+function closeAct(act){ document.getElementById(act+'-section').classList.add('hidden'); showGame(); }
+function setMsg(id,t){ document.getElementById(id).innerText=t; }
+
+// الطعام
+function openMeal(type){
+    let all = JSON.parse(localStorage.getItem(progressKey)) || {};
+    let day = getTodayDate(), name = getChildName();
+    if(all[name] && all[name][day] && all[name][day]["meal_"+type]){
+        setMsg('food-msg','تم تسجيل هذه الوجبة سابقاً!'); return;
+    }
+    let html = "";
+    foods[type].forEach(f => {
+        html += `<button class="btn" onclick="selFood('${type}','${f.name}','${f.emoji}')">${f.emoji} ${f.name}</button>`;
+    });
+    document.getElementById("meal-content").innerHTML = html;
+}
+function selFood(type, name, emo){
+    updateActData("meal_"+type, name); addPoints(10,1);
+    setMsg("food-msg", `ممتاز! تناولت ${name} ${emo} (+10)`);
+    speak(`صحة وعافية يا ${getChildName()}`);
+    setTimeout(()=>closeAct('food'), 1500);
+}
+
+// الماء
+function loadWater(){
+    let all = JSON.parse(localStorage.getItem(progressKey)) || {};
+    let day = getTodayDate(), name = getChildName();
+    let c = (all[name] && all[name][day] && all[name][day].water) || 0;
+    let h = "";
+    for(let i=1;i<=8;i++) h += `<span class="cup ${i<=c?'filled':''}" onclick="drink(${i})"></span>`;
+    document.getElementById("cup-row").innerHTML = h;
+    document.getElementById("cup-count").innerText = c;
+}
+function drink(n){
+    let all = JSON.parse(localStorage.getItem(progressKey)) || {};
+    let day = getTodayDate(), name = getChildName();
+    let c = (all[name] && all[name][day] && all[name][day].water) || 0;
+    if(n <= c) return;
+    updateActData("water", n); addPoints(2,1);
+    loadWater(); setMsg('water-msg', 'شربت كوباً جديداً! (+2)');
+    speak('الماء مفيد جداً!');
+}
+
+// الرياضة
+let exTimer=null, exSec=0, exType="";
+function resetEx(){ document.getElementById("exercise-content").innerHTML=""; exSec=0; clearInterval(exTimer); exTimer=null; }
+function openExercise(t){
+    let all = JSON.parse(localStorage.getItem(progressKey)) || {};
+    let day = getTodayDate(), name = getChildName();
+    if(all[name] && all[name][day] && all[name][day]["ex_"+t]){
+         setMsg('exercise-msg','أديت هذا التمرين اليوم!'); return;
+    }
+    exType=t;
+    document.getElementById("exercise-content").innerHTML = `
+    <h3>${exercisesList[t].emoji}</h3>
+    <div id="timer" style="font-size:2em;color:#ff9740;">00:00</div>
+    <button class="btn" onclick="startEx()">ابدأ</button>
+    <button class="btn" onclick="endEx()">إنهاء</button>`;
+}
+function startEx(){
+    if(exTimer) return;
+    exTimer = setInterval(()=>{
+        exSec++;
+        let m = Math.floor(exSec/60), s = exSec%60;
+        document.getElementById('timer').innerText = (m<10?"0"+m:m)+":"+(s<10?"0"+s:s);
+    }, 1000);
+}
+function endEx(){
+    clearInterval(exTimer); exTimer=null;
+    let minReq = exercisesList[exType].min;
+    if(exSec < minReq*60){ setMsg('exercise-msg',`يجب أن تتمرن ${minReq} دقيقة على الأقل!`); return; }
+    updateActData("ex_"+exType, 1); addPoints(15,2);
+    setMsg('exercise-msg', 'بطل! تمرين رائع (+15)');
+    speak('أنت قوي ونشيط!');
+    setTimeout(()=>closeAct('exercise'), 1500);
+}
+
+// المشاعر
+let curMood="";
+function selectMood(m){ curMood=m; document.getElementById('mood-note').placeholder = "لماذا تشعر بأنك "+m+"؟"; }
+function saveMood(){
+    if(!curMood){ setMsg('mood-msg','اختر شعورك أولاً'); return; }
+    let all = JSON.parse(localStorage.getItem(progressKey)) || {};
+    let day = getTodayDate(), name = getChildName();
+    if(all[name] && all[name][day] && all[name][day].mood){ setMsg('mood-msg','سجلت شعورك اليوم مسبقاً'); return; }
+    updateActData("mood", curMood); addPoints(5,1);
+    setMsg('mood-msg','تم حفظ شعورك (+5)');
+    speak('شكراً لمشاركة مشاعرك');
+    setTimeout(()=>closeAct('mood'), 1500);
+}
+
+// النوم
+function saveSleep(){
+    let h = document.getElementById('sleep-hours').value;
+    if(h<1){ setMsg('sleep-msg','أدخل عدد الساعات'); return; }
+    let all = JSON.parse(localStorage.getItem(progressKey)) || {};
+    let day = getTodayDate(), name = getChildName();
+    if(all[name] && all[name][day] && all[name][day].sleep){ setMsg('sleep-msg','سجلت نومك مسبقاً'); return; }
+    let p = h>=8?15:10;
+    updateActData("sleep", h); addPoints(p,1);
+    setMsg('sleep-msg',`نوم العوافي! (+${p})`);
+    speak('تصبح على خير ونشاط');
+    setTimeout(()=>closeAct('sleep'), 1500);
+}
+function newAffirmation(){
+    let t = affirmations[Math.floor(Math.random()*affirmations.length)];
+    document.getElementById('affirmation').innerText = t;
+    speak(t);
+}
+
+// الصورة
+document.getElementById('pic-upload').onchange = function(e){
+  let f = e.target.files[0]; if(!f) return;
+  let r = new FileReader();
+  r.onload = function(ev){ localStorage.setItem(avatarKey, ev.target.result); picUpdate(); };
+  r.readAsDataURL(f);
+};
+function picUpdate(){
+  let b = localStorage.getItem(avatarKey);
+  let img = document.getElementById('user-pic');
+  if(b){img.src=b;img.style.display='block';} else img.style.display='none';
+}
+
+// البدء
+window.onload = function(){
+    if(session){ 
+        if(session.type==='child') showGame();
+        else if(session.type==='admin') showAdmin();
+    }
+};
+</script>
+</body>
+</html>
